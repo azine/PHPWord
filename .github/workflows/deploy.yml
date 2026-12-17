@@ -25,13 +25,15 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: 8.1
+          php-version: 8.2
           extensions: ctype, dom, gd, iconv, fileinfo, libxml, mbstring, simplexml, xml, xmlreader, xmlwriter, zip, zlib
           coverage: xdebug
       - name: Create directory public/coverage
         run: mkdir ./public/coverage
       - name: Install PHP Dependencies
         run: composer install --ansi --prefer-dist --no-interaction --no-progress
+      - name: Generate TCPDF fonts
+        run: php vendor/tecnickcom/tc-lib-pdf-font/util/build_fonts.php
       - name: Build Coverage Report
         run: XDEBUG_MODE=coverage ./vendor/bin/phpunit -c ./ --coverage-text --coverage-html ./public/coverage
         ### PHPDoc

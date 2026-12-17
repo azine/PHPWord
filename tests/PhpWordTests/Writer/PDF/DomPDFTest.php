@@ -25,6 +25,7 @@ use PhpOffice\PhpWord\Writer\PDF;
 /**
  * Test class for PhpOffice\PhpWord\Writer\PDF\DomPDF.
  *
+ * @requires PHP >= 7.4
  * @runTestsInSeparateProcesses
  */
 class DomPDFTest extends \PHPUnit\Framework\TestCase

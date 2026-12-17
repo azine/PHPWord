@@ -42,11 +42,10 @@ class PDFTest extends \PHPUnit\Framework\TestCase
      */
     public function testConstruct(): void
     {
-        define('DOMPDF_ENABLE_AUTOLOAD', false);
         $file = PHPWORD_TEST_TEMP_DIR . DIRECTORY_SEPARATOR . 'temp.pdf';
 
-        $rendererName = Settings::PDF_RENDERER_DOMPDF;
-        $rendererLibraryPath = realpath(PHPWORD_TESTS_BASE_DIR . '/../vendor/dompdf/dompdf');
+        $rendererName = Settings::PDF_RENDERER_MPDF;
+        $rendererLibraryPath = realpath(PHPWORD_TESTS_BASE_DIR . '/../vendor/mpdf/mpdf');
         Settings::setPdfRenderer($rendererName, $rendererLibraryPath);
         $writer = new PDF(new PhpWord());
         $writer->save($file);

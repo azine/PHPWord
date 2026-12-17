@@ -48,6 +48,9 @@ class PageBreakTest extends TestCase
         self::assertEquals('<pagebreak style="page-break-before: always;" pagebreak="true"></pagebreak>', $object->write());
     }
 
+    /**
+     * @requires PHP >= 7.4
+     */
     public function testDOMPDF(): void
     {
         $rendererName = Settings::PDF_RENDERER_DOMPDF;
@@ -60,6 +63,9 @@ class PageBreakTest extends TestCase
         self::assertEquals('<pagebreak style="page-break-before: always;" pagebreak="true"></pagebreak>', $object->write());
     }
 
+    /**
+     * @requires PHP >= 8.2
+     */
     public function testTCPDF(): void
     {
         $rendererName = Settings::PDF_RENDERER_TCPDF;
