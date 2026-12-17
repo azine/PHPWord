@@ -102,7 +102,7 @@ jobs:
 
       -   name: Run phpunit
           if: matrix.php == '8.2'
-          run: ./vendor/bin/phpunit -c phpunit.xml.dist --coverage-clover build/clover.xml
+          run: ./vendor/bin/phpunit -c phpunit.xml.dist --coverage-filter src --coverage-clover build/clover.xml
 
       -   name: Upload coverage results to Coveralls
           if: matrix.php == '8.2'

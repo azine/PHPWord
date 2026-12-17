@@ -12,5 +12,5 @@ if (PHP_VERSION_ID < 70400) {
 
 return [
     'includes' => [$root . '/phpstan.neon.dist'],
-    'parameters' => ['excludePaths' => $excludePaths],
+    'parameters' => ['excludePaths' => ['analyse' => $excludePaths]],
 ];
