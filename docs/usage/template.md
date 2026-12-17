@@ -95,6 +95,10 @@ $templateProcessor->setMacroChars('{#', '#}');
 
 ## setImageValue
 
+PHPWord inserts images as inline DrawingML pictures so they can be edited in Word for the web and Word Mobile.
+Numbers without a unit are pixels. Absolute sizes such as `2.5cm` and `12mm` are converted to DrawingML units.
+If either dimension depends on the document layout (`%`, `em`, `ex` or `auto`), PHPWord keeps the legacy VML markup.
+
 The search-pattern model for images can be like:
     - ``${search-image-pattern}``
     - ``${search-image-pattern:[width]:[height]:[ratio]}``

@@ -24,6 +24,7 @@ use PhpOffice\PhpWord\Escaper\Xml;
 use PhpOffice\PhpWord\Exception\CopyFileException;
 use PhpOffice\PhpWord\Exception\CreateTemporaryFileException;
 use PhpOffice\PhpWord\Exception\Exception;
+use PhpOffice\PhpWord\Shared\Converter;
 use PhpOffice\PhpWord\Shared\Metafile;
 use PhpOffice\PhpWord\Shared\Text;
 use PhpOffice\PhpWord\Shared\XMLWriter;
@@ -680,45 +681,13 @@ class TemplateProcessor
             $searchParts[$this->getFooterName($footerIndex)] = &$this->tempDocumentFooters[$footerIndex];
         }
 
-        // define templates
-        // result can be verified via "Open XML SDK 2.5 Productivity Tool" (http://www.microsoft.com/en-us/download/details.aspx?id=30425)
-
-        $imgTpl = <<<XML
-        <w:drawing>
-          <wp:inline distT="0" distB="0" distL="0" distR="0" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing">
-            <wp:extent cx="{CX}" cy="{CY}"/>
-            <wp:docPr id="1" name="Picture {RID}"/>
-            <wp:cNvGraphicFramePr>
-              <a:graphicFrameLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noChangeAspect="1"/>
-            </wp:cNvGraphicFramePr>
-            <a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
-              <a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">
-                <pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">
-                  <pic:nvPicPr>
-                    <pic:cNvPr id="0" name="Image"/>
-                    <pic:cNvPicPr/>
-                  </pic:nvPicPr>
-                  <pic:blipFill>
-                    <a:blip r:embed="{RID}" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"/>
-                    <a:stretch>
-                      <a:fillRect/>
-                    </a:stretch>
-                  </pic:blipFill>
-                  <pic:spPr>
-                    <a:xfrm>
-                      <a:off x="0" y="0"/>
-                      <a:ext cx="{CX}" cy="{CY}"/>
-                    </a:xfrm>
-                    <a:prstGeom prst="rect">
-                      <a:avLst/>
-                    </a:prstGeom>
-                  </pic:spPr>
-                </pic:pic>
-              </a:graphicData>
-            </a:graphic>
-          </wp:inline>
-        </w:drawing>
-        XML;
+        // Relationship IDs are local to each part, but drawing IDs must be unique across parts.
+        $drawingId = 0;
+        foreach ($searchParts as $xml) {
+            if (preg_match_all('/<wp:docPr\b[^>]*\bid=["\'](\d+)["\']/', $xml, $ids)) {
+                $drawingId = max($drawingId, (int) max($ids[1]));
+            }
+        }
 
         $i = 0;
         foreach ($searchParts as $partFileName => &$partContent) {
@@ -740,27 +709,19 @@ class TemplateProcessor
 
                     // replace preparations
                     $this->addImageToRelations($partFileName, $rid, $imgPath, $preparedImageAttrs['mime']);
-                    $xmlImage = str_replace(['{RID}', '{WIDTH}', '{HEIGHT}'], [$rid, $preparedImageAttrs['width'], $preparedImageAttrs['height']], $imgTpl);
 
-                    $cx = intval($preparedImageAttrs['width']) * 9525;
-                    $cy = intval($preparedImageAttrs['height']) * 9525;
-                    $xmlImage = str_replace(
-                        ['{RID}', '{CX}', '{CY}'],
-                        [$rid, $cx, $cy],
-                        $imgTpl
-                    );
+                    $macro = preg_quote(static::ensureMacroCompleted($varNameWithArgs), '/');
+                    $partContent = preg_replace_callback(
+                        '/(<[^<]+>)([^<]*)' . $macro . '([^>]*)(<[^>]+>)/Uu',
+                        function ($matches) use ($rid, $preparedImageAttrs, &$drawingId) {
+                            [, $openTag, $prefix, $postfix, $closeTag] = $matches;
+                            $image = $this->getImageXml($rid, ++$drawingId, $preparedImageAttrs['width'], $preparedImageAttrs['height']);
 
-                    // replace variable
-                    $varNameWithArgsFixed = static::ensureMacroCompleted($varNameWithArgs);
-                    $matches = [];
-                    if (preg_match('/(<[^<]+>)([^<]*)(' . preg_quote($varNameWithArgsFixed, '/') . ')([^>]*)(<[^>]+>)/Uu', $partContent, $matches)) {
-                        $wholeTag = $matches[0];
-                        array_shift($matches);
-                        [$openTag, $prefix, , $postfix, $closeTag] = $matches;
-                        $replaceXml = $openTag . $prefix . $closeTag . $xmlImage . $openTag . $postfix . $closeTag;
-                        // replace on each iteration, because in one tag we can have 2+ inline variables => before proceed next variable we need to change $partContent
-                        $partContent = $this->setValueForPart($wholeTag, $replaceXml, $partContent, $limit);
-                    }
+                            return $openTag . $prefix . $closeTag . $image . $openTag . $postfix . $closeTag;
+                        },
+                        $partContent,
+                        $limit
+                    ) ?? $partContent;
 
                     if (++$i >= $limit) {
                         break;
@@ -768,6 +729,56 @@ class TemplateProcessor
                 }
             }
         }
+    }
+
+    private function getImageXml(string $rid, int $drawingId, string $width, string $height): string
+    {
+        $widthPt = Converter::cssToPoint(strtolower($width));
+        $heightPt = Converter::cssToPoint(strtolower($height));
+        if ($widthPt === null || $heightPt === null) {
+            // Relative sizes require layout information unavailable to the template processor.
+            return '<w:pict><v:shape type="#_x0000_t75" style="width:' . $width . ';height:' . $height . '" stroked="f" filled="f"><v:imagedata r:id="' . $rid . '" o:title=""/></v:shape></w:pict>';
+        }
+
+        $cx = Converter::pointToEmu($widthPt);
+        $cy = Converter::pointToEmu($heightPt);
+
+        return <<<XML
+<w:drawing>
+  <wp:inline distT="0" distB="0" distL="0" distR="0" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing">
+    <wp:extent cx="$cx" cy="$cy"/>
+    <wp:docPr id="$drawingId" name="Picture $drawingId"/>
+    <wp:cNvGraphicFramePr>
+      <a:graphicFrameLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noChangeAspect="1"/>
+    </wp:cNvGraphicFramePr>
+    <a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
+      <a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">
+        <pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">
+          <pic:nvPicPr>
+            <pic:cNvPr id="$drawingId" name="Picture $drawingId"/>
+            <pic:cNvPicPr/>
+          </pic:nvPicPr>
+          <pic:blipFill>
+            <a:blip r:embed="$rid" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"/>
+            <a:stretch>
+              <a:fillRect/>
+            </a:stretch>
+          </pic:blipFill>
+          <pic:spPr>
+            <a:xfrm>
+              <a:off x="0" y="0"/>
+              <a:ext cx="$cx" cy="$cy"/>
+            </a:xfrm>
+            <a:prstGeom prst="rect">
+              <a:avLst/>
+            </a:prstGeom>
+          </pic:spPr>
+        </pic:pic>
+      </a:graphicData>
+    </a:graphic>
+  </wp:inline>
+</w:drawing>
+XML;
     }
 
     /**

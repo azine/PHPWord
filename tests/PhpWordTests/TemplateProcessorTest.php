@@ -881,9 +881,9 @@ final class TemplateProcessorTest extends \PHPUnit\Framework\TestCase
         $expectedDocumentRelationsXml = $expectedDocumentZip->getFromName('word/_rels/document.xml.rels');
         $expectedHeaderRelationsXml = $expectedDocumentZip->getFromName('word/_rels/header1.xml.rels');
         $expectedFooterRelationsXml = $expectedDocumentZip->getFromName('word/_rels/footer1.xml.rels');
-        $expectedMainPartXml = $expectedDocumentZip->getFromName('word/document.xml');
-        $expectedHeaderPartXml = $expectedDocumentZip->getFromName('word/header1.xml');
-        $expectedFooterPartXml = $expectedDocumentZip->getFromName('word/footer1.xml');
+        $expectedMainPartXml = (string) $expectedDocumentZip->getFromName('word/document.xml');
+        $expectedHeaderPartXml = (string) $expectedDocumentZip->getFromName('word/header1.xml');
+        $expectedFooterPartXml = (string) $expectedDocumentZip->getFromName('word/footer1.xml');
         $expectedImage = $expectedDocumentZip->getFromName('word/media/image_rId11_document.jpeg');
         if (false === $expectedDocumentZip->close()) {
             throw new Exception("Could not close zip file \"{$docName}\".");
@@ -896,6 +896,10 @@ final class TemplateProcessorTest extends \PHPUnit\Framework\TestCase
         self::assertStringNotContainsString('${documentContent}', $expectedMainPartXml, 'word/document.xml has no image.');
         self::assertStringNotContainsString('${headerValue}', $expectedHeaderPartXml, 'word/header1.xml has no image.');
         self::assertStringNotContainsString('${footerValue}', $expectedFooterPartXml, 'word/footer1.xml has no image.');
+        self::assertStringContainsString('<a:blip r:embed="rId11"', $expectedMainPartXml);
+        self::assertStringContainsString('<wp:extent cx="952500" cy="476250"', $expectedFooterPartXml);
+        preg_match_all('/<wp:docPr id="(\d+)"/', $expectedMainPartXml . $expectedHeaderPartXml . $expectedFooterPartXml, $ids);
+        self::assertCount(3, array_unique($ids[1]));
         self::assertStringContainsString('media/image_rId11_document.jpeg', $expectedDocumentRelationsXml, 'word/_rels/document.xml.rels missed "media/image5_document.jpeg"');
         self::assertStringContainsString('media/image_rId11_document.jpeg', $expectedHeaderRelationsXml, 'word/_rels/header1.xml.rels missed "media/image5_document.jpeg"');
         self::assertStringContainsString('media/image_rId11_document.jpeg', $expectedFooterRelationsXml, 'word/_rels/footer1.xml.rels missed "media/image5_document.jpeg"');
@@ -907,6 +911,9 @@ final class TemplateProcessorTest extends \PHPUnit\Framework\TestCase
         $phpWord = new PhpWord();
         $section = $phpWord->addSection();
         $section->addText('${Test:width=100:ratio=true}');
+        $section->addText('${Test1:width=2.5cm:height=12mm:ratio=false}');
+        $section->addText('${Test1:width=2.5cm:height=12mm:ratio=false}');
+        $section->addText('${Test2:50%:25%:f}');
         $objWriter = IOFactory::createWriter($phpWord, 'Word2007');
         $objWriter->save($testFileName);
         self::assertFileExists($testFileName, "Generated file '{$testFileName}' not found!");
@@ -922,13 +929,18 @@ final class TemplateProcessorTest extends \PHPUnit\Framework\TestCase
 
         $expectedDocumentZip = new ZipArchive();
         $expectedDocumentZip->open($resultFileName);
-        $expectedMainPartXml = $expectedDocumentZip->getFromName('word/document.xml');
+        $expectedMainPartXml = (string) $expectedDocumentZip->getFromName('word/document.xml');
         if (false === $expectedDocumentZip->close()) {
             throw new Exception("Could not close zip file \"{$resultFileName}\".");
         }
         unlink($resultFileName);
 
-        self::assertStringNotContainsString('${Test}', $expectedMainPartXml, 'word/document.xml has no image.');
+        self::assertStringNotContainsString('${Test', $expectedMainPartXml);
+        self::assertSame(2, substr_count($expectedMainPartXml, '<wp:extent cx="900000" cy="432000"'));
+        self::assertSame(2, substr_count($expectedMainPartXml, '<a:ext cx="900000" cy="432000"'));
+        preg_match_all('/<wp:docPr id="(\d+)"/', $expectedMainPartXml, $ids);
+        self::assertCount(3, array_unique($ids[1]));
+        self::assertStringContainsString('style="width:50%;height:25%"', $expectedMainPartXml);
     }
 
     /**
