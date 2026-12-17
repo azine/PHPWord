@@ -26,6 +26,7 @@ use PhpOffice\PhpWord\Writer\PDF;
  * Test class for PhpOffice\PhpWord\Writer\PDF\TCPDF.
  *
  * @requires PHP >= 8.2
+ *
  * @runTestsInSeparateProcesses
  */
 class TCPDFTest extends \PHPUnit\Framework\TestCase
