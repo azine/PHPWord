@@ -32,6 +32,9 @@ class TCPDFTest extends \PHPUnit\Framework\TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        if (PHP_VERSION_ID < 80200) {
+            self::markTestSkipped('TCPDF 7 requires PHP 8.2 or later.');
+        }
         //Reset setting for default
         Settings::setPdfRenderer('', '');
         Settings::setPdfRendererOptions([]);

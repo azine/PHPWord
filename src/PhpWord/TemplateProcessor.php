@@ -742,11 +742,11 @@ class TemplateProcessor
                     $this->addImageToRelations($partFileName, $rid, $imgPath, $preparedImageAttrs['mime']);
                     $xmlImage = str_replace(['{RID}', '{WIDTH}', '{HEIGHT}'], [$rid, $preparedImageAttrs['width'], $preparedImageAttrs['height']], $imgTpl);
 
-                    $cx = intval($preparedImageAttrs['width']) * 9525;
-                    $cy = intval($preparedImageAttrs['height']) * 9525;
+                    $cx = (int) $preparedImageAttrs['width'] * 9525;
+                    $cy = (int) $preparedImageAttrs['height'] * 9525;
                     $xmlImage = str_replace(
                         ['{RID}', '{CX}', '{CY}'],
-                        [$rid, $cx, $cy],
+                        [$rid, (string) $cx, (string) $cy],
                         $imgTpl
                     );
 
