@@ -53,19 +53,23 @@ jobs:
         -   name: Setup PHP
             uses: shivammathur/setup-php@v2
             with:
-                php-version: ${{ matrix.php < 8.2 && '8.2' || matrix.php }}
+                php-version: ${{ matrix.php }}
                 extensions: gd, xml, zip
         -   uses: actions/checkout@v2
 
         -   name: Composer Install
-            run: composer install --ansi --prefer-dist --no-interaction --no-progress
+            run: bash .github/ci-install.sh
 
         -   name: Run phpstan
             run: |
-              # Load the patched PDF renderers on a supported runtime, targeting each PHP version.
-              version=$(echo "${{ matrix.php }}" | awk -F. '{print $1 * 10000 + $2 * 100}')
-              printf 'includes:\n    - phpstan.neon.dist\nparameters:\n    phpVersion: %s\n' "$version" > phpstan-ci.neon
-              ./vendor/bin/phpstan analyse -c phpstan-ci.neon
+              # Only analyse optional adapters where the corresponding library can be installed.
+              if [ ! -d vendor/tecnickcom/tcpdf ]; then
+                sed -i '/^    excludePaths:/a\        - src/PhpWord/Writer/PDF/TCPDF.php' phpstan.neon.dist
+              fi
+              if [ ! -d vendor/dompdf/dompdf ]; then
+                sed -i '/^    excludePaths:/a\        - src/PhpWord/Writer/PDF/DomPDF.php' phpstan.neon.dist
+              fi
+              ./vendor/bin/phpstan analyse -c phpstan.neon.dist
 
   phpunit:
     name: PHPUnit ${{ matrix.php }}
@@ -85,14 +89,7 @@ jobs:
       -   uses: actions/checkout@v2
 
       -   name: Composer Install
-          run: |
-            if php -r 'exit(PHP_VERSION_ID < 70400 ? 0 : 1);'; then
-              composer remove --dev --no-update dompdf/dompdf
-            fi
-            if php -r 'exit(PHP_VERSION_ID < 80200 ? 0 : 1);'; then
-              composer remove --dev --no-update tecnickcom/tcpdf
-            fi
-            composer install --ansi --prefer-dist --no-interaction --no-progress
+          run: bash .github/ci-install.sh
 
       -   name: Generate TCPDF fonts when installed
           if: hashFiles('vendor/tecnickcom/tc-lib-pdf-font/util/build_fonts.php') != ''
@@ -133,14 +130,7 @@ jobs:
       -   uses: actions/checkout@v2
 
       -   name: Composer Install
-          run: |
-            if php -r 'exit(PHP_VERSION_ID < 70400 ? 0 : 1);'; then
-              composer remove --dev --no-update dompdf/dompdf
-            fi
-            if php -r 'exit(PHP_VERSION_ID < 80200 ? 0 : 1);'; then
-              composer remove --dev --no-update tecnickcom/tcpdf
-            fi
-            composer install --ansi --prefer-dist --no-interaction --no-progress
+          run: bash .github/ci-install.sh
 
       -   name: Generate samples files
           run: composer run samples

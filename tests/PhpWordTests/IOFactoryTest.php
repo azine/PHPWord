@@ -38,8 +38,8 @@ class IOFactoryTest extends TestCase
 {
     protected function setUp(): void
     {
-        $rendererName = Settings::PDF_RENDERER_DOMPDF;
-        $rendererLibraryPath = realpath(PHPWORD_TESTS_BASE_DIR . '/../vendor/dompdf/dompdf');
+        $rendererName = Settings::PDF_RENDERER_MPDF;
+        $rendererLibraryPath = realpath(PHPWORD_TESTS_BASE_DIR . '/../vendor/mpdf/mpdf');
         Settings::setPdfRenderer($rendererName, $rendererLibraryPath);
     }
 

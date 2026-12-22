@@ -144,14 +144,14 @@ class SettingsTest extends TestCase
      */
     public function testSetGetPdfRenderer(): void
     {
-        $domPdfPath = realpath(PHPWORD_TESTS_BASE_DIR . '/../vendor/dompdf/dompdf');
+        $mpdfPath = realpath(PHPWORD_TESTS_BASE_DIR . '/../vendor/mpdf/mpdf');
 
         self::assertFalse(Settings::setPdfRenderer('FOO', 'dummy/path'));
-        self::assertTrue(Settings::setPdfRenderer(Settings::PDF_RENDERER_DOMPDF, $domPdfPath));
-        self::assertEquals(Settings::PDF_RENDERER_DOMPDF, Settings::getPdfRendererName());
-        self::assertEquals($domPdfPath, Settings::getPdfRendererPath());
+        self::assertTrue(Settings::setPdfRenderer(Settings::PDF_RENDERER_MPDF, $mpdfPath));
+        self::assertEquals(Settings::PDF_RENDERER_MPDF, Settings::getPdfRendererName());
+        self::assertEquals($mpdfPath, Settings::getPdfRendererPath());
         self::assertFalse(Settings::setPdfRendererPath('dummy/path'));
-        self::assertEquals($domPdfPath, Settings::getPdfRendererPath());
+        self::assertEquals($mpdfPath, Settings::getPdfRendererPath());
     }
 
     /**
@@ -159,8 +159,6 @@ class SettingsTest extends TestCase
      */
     public function testSetGetPdfOptions(): void
     {
-        $domPdfPath = realpath(PHPWORD_TESTS_BASE_DIR . '/../vendor/dompdf/dompdf');
-
         self::assertEquals([], Settings::getPdfRendererOptions());
 
         Settings::setPdfRendererOptions([
