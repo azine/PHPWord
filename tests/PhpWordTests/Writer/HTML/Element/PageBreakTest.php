@@ -50,6 +50,9 @@ class PageBreakTest extends TestCase
 
     public function testDOMPDF(): void
     {
+        if (PHP_VERSION_ID < 70400) {
+            self::markTestSkipped('Patched Dompdf dependencies require PHP 7.4 or later.');
+        }
         $rendererName = Settings::PDF_RENDERER_DOMPDF;
         $rendererLibraryPath = realpath(PHPWORD_TESTS_BASE_DIR . '/../vendor/dompdf/dompdf');
         Settings::setPdfRenderer($rendererName, $rendererLibraryPath);
@@ -62,6 +65,9 @@ class PageBreakTest extends TestCase
 
     public function testTCPDF(): void
     {
+        if (PHP_VERSION_ID < 80200) {
+            self::markTestSkipped('TCPDF 7 requires PHP 8.2 or later.');
+        }
         $rendererName = Settings::PDF_RENDERER_TCPDF;
         $rendererLibraryPath = realpath(PHPWORD_TESTS_BASE_DIR . '/../vendor/tecnickcom/tcpdf');
         Settings::setPdfRenderer($rendererName, $rendererLibraryPath);

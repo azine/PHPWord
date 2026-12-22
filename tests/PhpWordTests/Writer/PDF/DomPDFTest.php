@@ -29,6 +29,14 @@ use PhpOffice\PhpWord\Writer\PDF;
  */
 class DomPDFTest extends \PHPUnit\Framework\TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        if (PHP_VERSION_ID < 70400) {
+            self::markTestSkipped('Patched Dompdf dependencies require PHP 7.4 or later.');
+        }
+    }
+
     /**
      * Test construct.
      */

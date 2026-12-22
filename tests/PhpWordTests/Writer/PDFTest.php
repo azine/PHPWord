@@ -42,6 +42,9 @@ class PDFTest extends \PHPUnit\Framework\TestCase
      */
     public function testConstruct(): void
     {
+        if (PHP_VERSION_ID < 70400) {
+            self::markTestSkipped('Patched Dompdf dependencies require PHP 7.4 or later.');
+        }
         define('DOMPDF_ENABLE_AUTOLOAD', false);
         $file = PHPWORD_TEST_TEMP_DIR . DIRECTORY_SEPARATOR . 'temp.pdf';
 

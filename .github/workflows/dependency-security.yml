@@ -35,4 +35,4 @@ jobs:
         run: |
           composer install --no-scripts --no-plugins --no-interaction
           php vendor/tecnickcom/tc-lib-pdf-font/util/build_fonts.php
-          vendor/bin/phpunit tests/PhpWordTests/Writer/PDF/TCPDFTest.php
+          vendor/bin/phpunit --no-coverage tests/PhpWordTests/Writer/PDF/TCPDFTest.php
